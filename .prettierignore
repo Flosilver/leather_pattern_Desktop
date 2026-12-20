@@ -1,0 +1,7 @@
+dist
+out
+coverage
+pnpm-lock.yaml
+
+# Documents de cadrage : rédigés hors du dépôt, copiés tels quels.
+docs/cadrage/

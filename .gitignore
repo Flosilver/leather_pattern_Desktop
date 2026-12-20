@@ -1,0 +1,18 @@
+# Dépendances (réinstallées par « pnpm install »)
+node_modules/
+
+# Sorties de compilation et de tests
+dist/
+out/
+coverage/
+*.tsbuildinfo
+
+# Journaux
+*.log
+
+# Fichiers d'éditeur et de système
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db

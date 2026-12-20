@@ -1,8 +1,10 @@
 # Logiciel de création de patrons cuir
 
+[![CI](https://github.com/Flosilver/leather_pattern_Desktop/actions/workflows/ci.yml/badge.svg)](https://github.com/Flosilver/leather_pattern_Desktop/actions/workflows/ci.yml)
+
 Application de bureau Windows pour concevoir des patrons de maroquinerie. Elle part des dimensions de l'objet fini et des paramètres de fabrication (épaisseur du cuir, type de couture, quincaillerie), puis génère un patron complet : lignes de coupe, de couture et de pli, surcotes, repères et annotations. Le patron est contrôlé, visualisé en 3D (vue pliée) et exporté à l'échelle 1:1.
 
-> **État : cadrage terminé, développement pas encore commencé.** Les commandes ci-dessous seront disponibles à la fin du lot 4.1 (monorepo et intégration continue).
+> **État : socle technique en place (lot 4.1).** Le monorepo, les vérifications et l'intégration continue fonctionnent ; le code métier arrive avec le lot 5.1.
 
 ## Fonctions de la v1
 
@@ -19,22 +21,33 @@ Application de bureau Windows pour concevoir des patrons de maroquinerie. Elle p
 
 TypeScript strict · Electron (electron-vite, electron-builder) · React · three.js · Zod · monorepo pnpm · ESLint, Prettier · Vitest, fast-check, Playwright · GitHub Actions sous Windows.
 
-Le noyau métier (`domain`, `geometry`, `rules`, `validation`, `assembly3d`, `io-*`, `persistence`) est du TypeScript pur, sans dépendance à l'interface ni à Electron.
+## Organisation du code
 
-## Démarrage (à venir)
+```
+packages/
+  domain/        modèle de données du patron (noyau métier)
+```
 
-Prérequis : Windows 10 ou 11 (64 bits), Node.js LTS, pnpm.
+Les autres paquets sont créés quand un lot en a besoin : `geometry`, `rules`, `validation`, `assembly3d`, `io-import`, `io-export`, `persistence` (noyau, TypeScript pur), `ui-editor2d`, `ui-viewer3d`, `ui-app` (interface React) et `platform-desktop` (Electron, Windows).
+
+Règle d'architecture vérifiée automatiquement par ESLint : **le noyau ne dépend jamais de l'interface, d'Electron ni de Node**.
+
+## Démarrage
+
+Prérequis : Windows 10 ou 11 (64 bits), Node.js 26 LTS (version fixée dans `.node-version`, installée de préférence avec [fnm](https://github.com/Schniz/fnm)), pnpm 12 (`npm install -g pnpm@12`).
 
 ```sh
 pnpm install   # installer les dépendances
-pnpm dev       # lancer l'application en développement
+pnpm check     # tout vérifier : types, lint, formatage, tests
 pnpm test      # lancer les tests
-pnpm build     # produire l'installateur Windows
+pnpm format    # reformater le code
 ```
 
-## Documentation
+Les commandes `pnpm dev` (lancer l'application) et `pnpm build` (installateur Windows) arriveront avec le lot 4.2.
 
-Exigences fonctionnelles et techniques, registre des décisions, ADR et WBS : dossier `docs/` (à importer depuis les documents de cadrage du projet).
+## Intégration continue
+
+À chaque push sur `main` et à chaque pull request, GitHub Actions relance `pnpm check` sous Windows. Fonctionnement expliqué pas à pas : [docs/ci.md](docs/ci.md).
 
 ## Licence
 

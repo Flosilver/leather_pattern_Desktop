@@ -1,0 +1,71 @@
+# Intégration continue (CI) – lot WBS 4.1
+#
+# Ce fichier décrit un « workflow » GitHub Actions. À chaque push sur main et à
+# chaque pull request, GitHub démarre une machine virtuelle Windows, récupère le
+# code, installe les outils, puis lance les vérifications. Si une seule étape
+# échoue, le workflow est marqué en rouge (❌) ; sinon en vert (✅).
+# Explications détaillées : docs/ci.md
+
+name: CI
+
+# Quand le workflow se déclenche.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Permet aussi de le lancer à la main depuis l'onglet « Actions » de GitHub.
+  workflow_dispatch:
+
+# Si un nouveau push arrive pendant qu'une vérification tourne sur la même
+# branche, l'ancienne est annulée : inutile de vérifier un code déjà dépassé.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Droits minimaux : le workflow lit le code, il n'écrit rien dans le dépôt.
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Vérifications (Windows)
+    # La v1 cible Windows : on vérifie donc sous Windows (ET-090).
+    runs-on: windows-latest
+    timeout-minutes: 15
+
+    steps:
+      # 1. Récupère le code du dépôt dans la machine virtuelle.
+      - name: Récupérer le code
+        uses: actions/checkout@v7
+
+      # 2. Installe pnpm, à la version écrite dans package.json (« packageManager »).
+      - name: Installer pnpm
+        uses: pnpm/action-setup@v6
+
+      # 3. Installe Node.js, à la version écrite dans le fichier .node-version
+      #    (la même que sur votre poste), et réutilise le cache des paquets
+      #    entre deux exécutions.
+      - name: Installer Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      # 4. Installe les dépendances exactement comme décrites dans pnpm-lock.yaml.
+      #    --frozen-lockfile fait échouer l'étape si le fichier de verrouillage
+      #    n'est pas à jour, au lieu de le modifier en silence.
+      - name: Installer les dépendances
+        run: pnpm install --frozen-lockfile
+
+      # 5. Les vérifications, une étape chacune pour voir tout de suite laquelle échoue.
+      - name: Vérifier les types (TypeScript strict)
+        run: pnpm typecheck
+
+      - name: Lint et frontières entre paquets (ET-003)
+        run: pnpm lint
+
+      - name: Vérifier le formatage (Prettier)
+        run: pnpm format:check
+
+      - name: Tests (Vitest)
+        run: pnpm test

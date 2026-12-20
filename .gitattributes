@@ -1,0 +1,10 @@
+# Fins de ligne : toujours LF dans le dépôt et dans le dossier de travail,
+# même sous Windows. Sans cette règle, Git convertirait en CRLF sur Windows
+# et la vérification Prettier échouerait en intégration continue.
+* text=auto eol=lf
+
+# Fichiers binaires : jamais convertis.
+*.png binary
+*.jpg binary
+*.pdf binary
+*.ico binary
