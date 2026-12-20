@@ -1,0 +1,13 @@
+{
+  "name": "@cuir/persistence",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Format de projet, bibliothèque et interfaces d'accès aux fichiers (noyau métier, TypeScript pur)",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "@cuir/ui-app",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Coque de l'interface (React) : fenêtre principale, panneaux, parcours guidé",
+  "type": "module",
+  "dependencies": {
+    "@cuir/persistence": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0"
+  }
+}

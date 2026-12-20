@@ -1,0 +1,27 @@
+{
+  "name": "@cuir/platform-desktop",
+  "productName": "Patrons cuir",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Coque Electron pour Windows : processus principal, préchargement et adaptateurs de plateforme",
+  "type": "module",
+  "main": "out/main/index.js",
+  "scripts": {
+    "dev": "install-electron && electron-vite dev",
+    "build": "electron-vite build",
+    "start": "install-electron && electron-vite preview",
+    "test:e2e": "install-electron && playwright test"
+  },
+  "dependencies": {
+    "@cuir/persistence": "workspace:*",
+    "@cuir/ui-app": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.8.2",
+    "electron-vite": "^6.0.0",
+    "vite": "^8.4.4"
+  }
+}

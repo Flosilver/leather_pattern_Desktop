@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "dist",
+    "tsBuildInfoFile": "dist/.tsbuildinfo",
+    // Le code est compilé par electron-vite ; tsc ne sert qu'à vérifier les types.
+    "emitDeclarationOnly": true,
+    "types": ["node"]
+  },
+  "include": ["src", "e2e", "electron.vite.config.ts", "playwright.config.ts"],
+  "references": [{ "path": "../persistence" }]
+}

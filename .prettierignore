@@ -3,5 +3,8 @@ out
 coverage
 pnpm-lock.yaml
 
-# Documents de cadrage : rédigés hors du dépôt, copiés tels quels.
+# Documents de cadrage (exigences, décisions, WBS) : rédigés et mis à jour
+# hors du dépôt, puis copiés tels quels. Prettier ne les reformate pas.
 docs/cadrage/
+test-results
+playwright-report

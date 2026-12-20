@@ -21,7 +21,16 @@ const CORE = [
 ];
 
 export default defineConfig(
-  { ignores: ["**/dist/**", "**/out/**", "**/coverage/**", "**/node_modules/**"] },
+  {
+    ignores: [
+      "**/dist/**",
+      "**/out/**",
+      "**/coverage/**",
+      "**/node_modules/**",
+      "**/test-results/**",
+      "**/playwright-report/**",
+    ],
+  },
 
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,

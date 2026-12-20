@@ -16,14 +16,15 @@ Comme la machine part de zéro à chaque fois, un résultat vert prouve que le p
 
 ## 2. Le vocabulaire
 
-| Terme                  | Sens                                                                        | Dans notre fichier                                                     |
-| ---------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| **Workflow**           | Un fichier YAML dans `.github/workflows/`. Un dépôt peut en avoir plusieurs | `ci.yml`, nommé « CI »                                                 |
-| **Événement** (`on`)   | Ce qui déclenche le workflow                                                | push sur `main`, pull request, lancement manuel                        |
-| **Job**                | Un ensemble d'étapes qui tourne sur **une** machine                         | un seul job : `check`                                                  |
-| **Runner** (`runs-on`) | La machine virtuelle fournie par GitHub                                     | `windows-latest`                                                       |
-| **Étape** (`steps`)    | Une commande (`run:`) ou une action toute faite (`uses:`)                   | 8 étapes                                                               |
-| **Action** (`uses:`)   | Un module réutilisable publié sur GitHub, avec sa version après `@`         | `actions/checkout@v7`, `pnpm/action-setup@v6`, `actions/setup-node@v7` |
+| Terme                  | Sens                                                                        | Dans notre fichier                                                                                   |
+| ---------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| **Workflow**           | Un fichier YAML dans `.github/workflows/`. Un dépôt peut en avoir plusieurs | `ci.yml`, nommé « CI »                                                                               |
+| **Événement** (`on`)   | Ce qui déclenche le workflow                                                | push sur `main` ou `develop`, pull request, lancement manuel                                         |
+| **Job**                | Un ensemble d'étapes qui tourne sur **une** machine                         | un seul job : `check`                                                                                |
+| **Runner** (`runs-on`) | La machine virtuelle fournie par GitHub                                     | `windows-latest`                                                                                     |
+| **Étape** (`steps`)    | Une commande (`run:`) ou une action toute faite (`uses:`)                   | 12 étapes                                                                                            |
+| **Artefact**           | Un fichier produit par un run et gardé par GitHub, téléchargeable ensuite   | le rapport Playwright, seulement en cas d'échec                                                      |
+| **Action** (`uses:`)   | Un module réutilisable publié sur GitHub, avec sa version après `@`         | `actions/checkout@v7`, `pnpm/action-setup@v6`, `actions/setup-node@v7`, `actions/upload-artifact@v7` |
 
 ## 3. Ce que fait notre workflow, étape par étape
 
@@ -36,7 +37,12 @@ Comme la machine part de zéro à chaque fois, un résultat vert prouve que le p
 7. **Vérifier le formatage** (`pnpm format:check`) : Prettier vérifie la mise en forme sans rien modifier.
 8. **Tests** (`pnpm test`) : Vitest lance les tests.
 
-Les étapes 5 à 8 sont exactement ce que lance `pnpm check` sur votre poste. **Lancez `pnpm check` avant chaque push** : si c'est vert chez vous, ce sera presque toujours vert sur GitHub.
+9. **Compiler l'application** (`pnpm build`) : electron-vite compile le processus principal, le script de préchargement et l'interface React dans `packages/platform-desktop/out` (lot 4.2).
+10. **Télécharger Electron** : récupère le programme Electron (environ 100 Mo), dont les tests ont besoin pour lancer l'application.
+11. **Tests de bout en bout** (`pnpm test:e2e`) : Playwright lance la vraie application dans une fenêtre invisible, clique sur le bouton de test et vérifie que l'interface n'a pas accès à Node (ET-082).
+12. **Conserver le rapport** (`actions/upload-artifact`) : ne s'exécute **que si une étape a échoué** (`if: failure()`). Il garde le rapport de Playwright et ses captures d'écran pendant 14 jours. Vous le trouvez en bas de la page du run, rubrique **Artifacts** : un zip à télécharger, puis ouvrir `index.html` dans le navigateur.
+
+Les étapes 5 à 8 sont exactement ce que lance `pnpm check` sur votre poste. **Lancez `pnpm check` avant chaque push** : si c'est vert chez vous, ce sera presque toujours vert sur GitHub. Les étapes 9 à 11 correspondent à `pnpm build` puis `pnpm test:e2e`, à lancer quand vous touchez à la coque Electron ou à l'interface.
 
 Deux réglages en plus :
 
@@ -58,13 +64,16 @@ La première exécution prend en général 2 à 4 minutes (installation de Node 
 2. Lisez la fin de son journal : c'est la même erreur que vous auriez en local.
 3. Reproduisez chez vous avec la commande correspondante :
 
-| Étape rouge               | Commande locale     | Correction habituelle                                       |
-| ------------------------- | ------------------- | ----------------------------------------------------------- |
-| Installer les dépendances | `pnpm install`      | Commiter le `pnpm-lock.yaml` mis à jour                     |
-| Vérifier les types        | `pnpm typecheck`    | Corriger l'erreur TypeScript signalée                       |
-| Lint et frontières        | `pnpm lint`         | Corriger le code, ou revoir l'import interdit entre paquets |
-| Vérifier le formatage     | `pnpm format:check` | Lancer `pnpm format`, puis commiter                         |
-| Tests                     | `pnpm test`         | Corriger le code ou le test                                 |
+| Étape rouge               | Commande locale                   | Correction habituelle                                                    |
+| ------------------------- | --------------------------------- | ------------------------------------------------------------------------ |
+| Installer les dépendances | `pnpm install`                    | Commiter le `pnpm-lock.yaml` mis à jour                                  |
+| Vérifier les types        | `pnpm typecheck`                  | Corriger l'erreur TypeScript signalée                                    |
+| Lint et frontières        | `pnpm lint`                       | Corriger le code, ou revoir l'import interdit entre paquets              |
+| Vérifier le formatage     | `pnpm format:check`               | Lancer `pnpm format`, puis commiter                                      |
+| Tests                     | `pnpm test`                       | Corriger le code ou le test                                              |
+| Compiler l'application    | `pnpm build`                      | Corriger l'erreur de compilation signalée                                |
+| Télécharger Electron      | (relancer le run)                 | Souvent une panne réseau passagère : **Re-run jobs**                     |
+| Tests de bout en bout     | `pnpm build` puis `pnpm test:e2e` | Télécharger l'artefact `rapport-playwright` pour voir la capture d'écran |
 
 4. Commitez la correction et poussez : le workflow se relance tout seul.
 
@@ -73,5 +82,5 @@ Pour relancer une exécution sans rien changer (par exemple après une panne pas
 ## 6. Pour aller plus loin (plus tard)
 
 - **Protéger `main`** : dans _Settings → Branches_, exiger que la CI soit verte avant de fusionner une pull request.
-- **Ajouter des jobs** : tests de bout en bout Playwright (lot 8.2), construction de l'installateur (lot 9.1).
+- **Ajouter des jobs** : parcours complets de bout en bout (lot 8.2), construction de l'installateur (lot 9.1).
 - **Mettre à jour les actions** : quand GitHub annonce une nouvelle version majeure (`@v8`…), il suffit de changer le numéro après `@`.

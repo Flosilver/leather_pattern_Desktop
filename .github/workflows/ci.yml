@@ -1,6 +1,6 @@
-# Intégration continue (CI) – lot WBS 4.1
+# Intégration continue (CI) – lots WBS 4.1 et 4.2
 #
-# Ce fichier décrit un « workflow » GitHub Actions. À chaque push sur main et à
+# Ce fichier décrit un « workflow » GitHub Actions. À chaque push sur main ou develop et à
 # chaque pull request, GitHub démarre une machine virtuelle Windows, récupère le
 # code, installe les outils, puis lance les vérifications. Si une seule étape
 # échoue, le workflow est marqué en rouge (❌) ; sinon en vert (✅).
@@ -31,7 +31,7 @@ jobs:
     name: Vérifications (Windows)
     # La v1 cible Windows : on vérifie donc sous Windows (ET-090).
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     steps:
       # 1. Récupère le code du dépôt dans la machine virtuelle.
@@ -69,3 +69,33 @@ jobs:
 
       - name: Tests (Vitest)
         run: pnpm test
+
+      # 6. Lot 4.2 : on compile l'application Electron (processus principal,
+      #    préchargement et interface) dans packages/platform-desktop/out.
+      - name: Compiler l'application (electron-vite)
+        run: pnpm build
+
+      # 7. Télécharge le programme Electron lui-même (environ 100 Mo). Les tests
+      #    le feraient d'eux-mêmes, mais une étape à part rend une panne de
+      #    téléchargement facile à distinguer d'un test qui échoue.
+      - name: Télécharger Electron
+        run: pnpm --filter @cuir/platform-desktop exec install-electron
+
+      # 8. Tests de bout en bout : Playwright lance la vraie application, clique
+      #    dans la fenêtre et vérifie l'isolation de l'interface (ET-082).
+      - name: Tests de bout en bout (Playwright + Electron)
+        run: pnpm test:e2e
+
+      # 9. Seulement si une étape précédente a échoué : on garde le rapport de
+      #    Playwright (avec captures d'écran) comme « artefact », un fichier zip
+      #    téléchargeable en bas de la page du run pendant 14 jours.
+      - name: Conserver le rapport des tests de bout en bout
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rapport-playwright
+          path: |
+            packages/platform-desktop/playwright-report/
+            packages/platform-desktop/test-results/
+          retention-days: 14
+          if-no-files-found: ignore
