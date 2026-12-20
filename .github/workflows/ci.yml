@@ -5,6 +5,10 @@
 # code, installe les outils, puis lance les vérifications. Si une seule étape
 # échoue, le workflow est marqué en rouge (❌) ; sinon en vert (✅).
 # Explications détaillées : docs/ci.md
+#
+# Les actions (« uses: ») sont épinglées sur l'empreinte de leur commit, avec la
+# version en commentaire (ET-121) : une étiquette comme « v7 » peut être déplacée
+# par un attaquant, une empreinte non. Dependabot propose les mises à jour.
 
 name: CI
 
@@ -36,17 +40,20 @@ jobs:
     steps:
       # 1. Récupère le code du dépôt dans la machine virtuelle.
       - name: Récupérer le code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Ne pas laisser le jeton GitHub dans le dossier : aucune étape n'en a besoin.
+          persist-credentials: false
 
       # 2. Installe pnpm, à la version écrite dans package.json (« packageManager »).
       - name: Installer pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       # 3. Installe Node.js, à la version écrite dans le fichier .node-version
       #    (la même que sur votre poste), et réutilise le cache des paquets
       #    entre deux exécutions.
       - name: Installer Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: pnpm
@@ -91,7 +98,7 @@ jobs:
       #    téléchargeable en bas de la page du run pendant 14 jours.
       - name: Conserver le rapport des tests de bout en bout
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rapport-playwright
           path: |

@@ -83,4 +83,5 @@ Pour relancer une exécution sans rien changer (par exemple après une panne pas
 
 - **Protéger `main`** : dans _Settings → Branches_, exiger que la CI soit verte avant de fusionner une pull request.
 - **Ajouter des jobs** : parcours complets de bout en bout (lot 8.2), construction de l'installateur (lot 9.1).
-- **Mettre à jour les actions** : quand GitHub annonce une nouvelle version majeure (`@v8`…), il suffit de changer le numéro après `@`.
+- **Mettre à jour les actions** : elles sont épinglées sur l'empreinte de leur commit (`actions/checkout@3d3c42e5… # v7.0.1`), car une étiquette comme `v7` peut être déplacée par un attaquant. Dependabot ouvre une pull request à chaque nouvelle version : vérifiez que la CI est verte, puis fusionnez.
+- **Les autres workflows** : `securite.yml` et `codeql.yml` font les contrôles de sécurité, à chaque push et chaque lundi. Ils sont expliqués dans [securite.md](securite.md).

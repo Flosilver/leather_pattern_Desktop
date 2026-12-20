@@ -8,6 +8,6 @@
     "emitDeclarationOnly": true,
     "types": ["node"]
   },
-  "include": ["src", "e2e", "electron.vite.config.ts", "playwright.config.ts"],
+  "include": ["src", "electron.vite.config.ts", "playwright.config.ts"],
   "references": [{ "path": "../persistence" }]
 }

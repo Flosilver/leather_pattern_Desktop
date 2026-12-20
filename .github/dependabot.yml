@@ -1,0 +1,34 @@
+# Dependabot – lot WBS 4.3 (ET-110, ET-121, ET-122)
+#
+# Chaque semaine, Dependabot vérifie s'il existe des versions plus récentes de nos
+# dépendances npm et de nos actions GitHub, et ouvre une pull request pour chacune.
+# La CI vérifie la mise à jour ; c'est à vous de la fusionner. Voir docs/securite.md
+
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # Comme pnpm (minimumReleaseAge), attendre avant d'adopter une version : 7 jours ici,
+    # car une pull request de mise à jour peut attendre.
+    cooldown:
+      default-days: 7
+    # Regrouper les petites mises à jour pour limiter le nombre de pull requests.
+    groups:
+      outillage:
+        dependency-type: development
+        update-types: [minor, patch]
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]

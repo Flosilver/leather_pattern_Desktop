@@ -37,7 +37,7 @@ export default defineConfig(
   {
     languageOptions: {
       parserOptions: {
-        projectService: { allowDefaultProject: ["*.js", "*.ts"] },
+        projectService: { allowDefaultProject: ["*.js", "*.ts", "scripts/*.mjs"] },
         tsconfigRootDir: import.meta.dirname,
       },
     },
@@ -45,7 +45,7 @@ export default defineConfig(
 
   // Fichiers de configuration à la racine : exécutés par Node, sans vérification de types.
   {
-    files: ["*.js", "*.ts"],
+    files: ["*.js", "*.ts", "scripts/**/*.mjs"],
     extends: [tseslint.configs.disableTypeChecked],
     languageOptions: { globals: globals.node },
   },

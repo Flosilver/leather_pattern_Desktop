@@ -1,0 +1,14 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "../dist/e2e",
+    "tsBuildInfoFile": "../dist/e2e/.tsbuildinfo",
+    "emitDeclarationOnly": true,
+    // Les tests pilotent Electron depuis Node, et exécutent aussi du code dans la page.
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"]
+  },
+  "include": ["."],
+  "references": [{ "path": "../../persistence" }]
+}

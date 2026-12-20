@@ -1,0 +1,75 @@
+# Contrôles de sécurité – lot WBS 4.3 (exigences ET-110, ET-120 à ET-122)
+#
+# Ce workflow tourne à chaque push et pull request, mais aussi chaque lundi
+# matin même sans push : une faille peut être publiée sur une dépendance alors
+# que notre code n'a pas changé. Explications : docs/securite.md
+
+name: Sécurité
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  # Chaque lundi à 6 h UTC (7 h ou 8 h à Paris). Syntaxe « cron » : minute heure jour mois jour-de-semaine.
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: securite-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  depot:
+    name: Dépendances et réglages du dépôt
+    # Linux suffit ici : rien n'est compilé, et la machine démarre plus vite.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Installer pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Installer Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      # Version d'Electron encore maintenue (ET-110), serveur de développement non
+      # exposé (ET-124), réglages pnpm (ET-120), actions épinglées (ET-121).
+      - name: Contrôles du dépôt
+        run: node scripts/security-check.mjs
+
+      # Compare les versions de pnpm-lock.yaml à la base publique des failles
+      # connues. Échoue sur une faille de gravité haute ou critique (ET-122).
+      - name: Audit des dépendances (pnpm audit)
+        run: pnpm audit --audit-level high
+
+  workflows:
+    name: Analyse des workflows (zizmor)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # zizmor relit nos fichiers de workflow et signale les pièges connus :
+      # action non épinglée, permissions trop larges, injection de texte venu
+      # d'une pull request dans une commande… (ET-121)
+      - name: Analyser les workflows
+        run: pipx run zizmor==1.33.1 --format=github .github
+        env:
+          # Jeton en lecture seule, fourni par GitHub pour ce run : il permet à
+          # zizmor de vérifier en ligne les versions des actions utilisées.
+          GH_TOKEN: ${{ github.token }}

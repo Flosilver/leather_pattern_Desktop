@@ -1,2 +1,12 @@
 packages:
   - "packages/*"
+
+# Protection contre les paquets npm piégés (ET-120, docs/securite.md).
+# N'adopter une nouvelle version qu'après 24 h : les versions piégées sont en
+# général repérées et retirées dans ce délai.
+minimumReleaseAge: 1440
+# Refuser une version publiée avec moins de garanties que la précédente
+# (par exemple sans provenance vérifiée alors que la précédente en avait une).
+trustPolicy: no-downgrade
+# Refuser les sous-dépendances qui ne viennent pas du registre npm (dépôts Git, URL).
+blockExoticSubdeps: true

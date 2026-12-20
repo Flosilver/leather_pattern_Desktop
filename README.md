@@ -4,7 +4,7 @@
 
 Application de bureau Windows pour concevoir des patrons de maroquinerie. Elle part des dimensions de l'objet fini et des paramètres de fabrication (épaisseur du cuir, type de couture, quincaillerie), puis génère un patron complet : lignes de coupe, de couture et de pli, surcotes, repères et annotations. Le patron est contrôlé, visualisé en 3D (vue pliée) et exporté à l'échelle 1:1.
 
-> **État : coque de l'application en place (lot 4.2).** L'application Electron s'ouvre, isolée du système, et lit et écrit les fichiers de sa bibliothèque ; le code métier arrive avec le lot 5.1.
+> **État : socle technique sécurisé (lots 4.1 à 4.3).** L'application Electron s'ouvre, isolée du système, et lit et écrit les fichiers de sa bibliothèque ; le code métier arrive avec le lot 5.1.
 
 ## Fonctions de la v1
 
@@ -47,6 +47,7 @@ pnpm test       # lancer les tests unitaires
 pnpm build      # compiler l'application
 pnpm start      # lancer l'application compilée
 pnpm test:e2e   # tests de bout en bout (après pnpm build)
+pnpm security   # contrôles de sécurité du dépôt et audit des dépendances
 pnpm format     # reformater le code
 ```
 
@@ -55,6 +56,10 @@ L'application range sa bibliothèque dans `%APPDATA%\Patrons cuir\bibliotheque`.
 ## Intégration continue
 
 À chaque push sur `main` ou `develop` et à chaque pull request, GitHub Actions relance `pnpm check`, compile l'application et lance les tests de bout en bout sous Windows. Fonctionnement expliqué pas à pas : [docs/ci.md](docs/ci.md).
+
+## Sécurité
+
+L'interface tourne isolée du système : sans Node, servie par le protocole `app://`, sans réseau, et limitée au dossier de sa bibliothèque. Deux workflows de plus, `securite.yml` (audit des dépendances, réglages, analyse des workflows) et `codeql.yml` (analyse du code), tournent à chaque push et chaque lundi. Dependabot propose les mises à jour. Détails et réglages GitHub à faire : [docs/securite.md](docs/securite.md).
 
 ## Licence
 

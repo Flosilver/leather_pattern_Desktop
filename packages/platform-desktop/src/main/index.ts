@@ -5,11 +5,18 @@
  * (nodeIntegration désactivé) et dans le bac à sable (sandbox). Elle ne peut ni
  * ouvrir de fenêtre, ni naviguer ailleurs, ni joindre Internet (ET-081).
  */
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
 
-import { app, BrowserWindow, ipcMain, session, shell } from "electron";
+import { app, BrowserWindow, ipcMain, protocol, session, shell } from "electron";
 
+import {
+  APP_ENTRY_URL,
+  APP_SCHEME,
+  contentTypeOf,
+  isAppProtocolUrl,
+  resolveAppFile,
+} from "./app-url.js";
 import { registerFileHandlers } from "./ipc.js";
 import { NodeFileStore } from "./node-file-store.js";
 
@@ -26,16 +33,41 @@ app.setPath(
 );
 
 // En développement, electron-vite sert l'interface sur un serveur local et
-// donne son adresse ici. En production, l'interface est un fichier local.
+// donne son adresse ici. Sinon, l'interface est servie par le protocole app://
+// (ET-107), jamais en file://.
 const devServerUrl = app.isPackaged ? undefined : process.env["ELECTRON_RENDERER_URL"];
-const rendererFile = join(import.meta.dirname, "../renderer/index.html");
-const rendererFileUrl = pathToFileURL(rendererFile).href;
+const rendererDir = join(import.meta.dirname, "../renderer");
+
+// Le protocole app:// doit être déclaré avant que l'application soit prête.
+// « standard » et « secure » lui donnent les règles d'un site https : même
+// origine, politique de sécurité du contenu (CSP), modules JavaScript.
+protocol.registerSchemesAsPrivileged([
+  { scheme: APP_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } },
+]);
 
 function isAppUrl(url: string): boolean {
   if (devServerUrl) {
     return url.startsWith(devServerUrl);
   }
-  return url === rendererFileUrl || url.startsWith(`${rendererFileUrl}#`);
+  return isAppProtocolUrl(url);
+}
+
+/** Sert les fichiers de l'interface compilée, et rien d'autre. */
+function serveAppProtocol(): void {
+  protocol.handle(APP_SCHEME, async (request) => {
+    const file = resolveAppFile(rendererDir, request.url);
+    const contentType = file === undefined ? undefined : contentTypeOf(file);
+    if (file === undefined || contentType === undefined) {
+      return new Response("Introuvable", { status: 404 });
+    }
+    try {
+      return new Response(await readFile(file), {
+        headers: { "Content-Type": contentType, "X-Content-Type-Options": "nosniff" },
+      });
+    } catch {
+      return new Response("Introuvable", { status: 404 });
+    }
+  });
 }
 
 function createMainWindow(): BrowserWindow {
@@ -63,7 +95,7 @@ function createMainWindow(): BrowserWindow {
   if (devServerUrl) {
     void window.loadURL(devServerUrl);
   } else {
-    void window.loadFile(rendererFile);
+    void window.loadURL(APP_ENTRY_URL);
   }
   return window;
 }
@@ -75,11 +107,16 @@ function hardenSession(): void {
   });
 
   // Hors ligne (ET-081) : aucune requête réseau, sauf vers le serveur de développement.
+  // Aucun accès direct au disque par file:// non plus (ET-107) : l'interface passe
+  // par app:// et par le pont window.cuir.
+  // Un seul gestionnaire par session : un second appel remplacerait le premier.
   session.defaultSession.webRequest.onBeforeRequest(
-    { urls: ["http://*/*", "https://*/*", "ws://*/*", "wss://*/*"] },
+    { urls: ["http://*/*", "https://*/*", "ws://*/*", "wss://*/*", "file://*/*"] },
     (details, callback) => {
       const fromDevServer =
-        devServerUrl !== undefined && new URL(details.url).host === new URL(devServerUrl).host;
+        devServerUrl !== undefined &&
+        details.url.startsWith("http") &&
+        new URL(details.url).host === new URL(devServerUrl).host;
       callback({ cancel: !fromDevServer });
     },
   );
@@ -104,6 +141,7 @@ app.on("web-contents-created", (_event, contents) => {
 
 void app.whenReady().then(() => {
   hardenSession();
+  serveAppProtocol();
 
   // La bibliothèque vit dans le profil Windows de l'utilisateur (ET-063).
   const libraryRoot = join(app.getPath("userData"), "bibliotheque");

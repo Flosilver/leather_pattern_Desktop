@@ -1,38 +1,22 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import type { PlatformBridge } from "@cuir/persistence";
-import {
-  _electron as electron,
-  expect,
-  test,
-  type ElectronApplication,
-  type Page,
-} from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
-let app: ElectronApplication;
+import { launchApp, type LaunchedApp } from "./launch.js";
+
+let launched: LaunchedApp;
 let page: Page;
 let userData: string;
 
 test.beforeAll(async () => {
-  // Profil jetable : le test n'écrit jamais dans la bibliothèque réelle.
-  userData = await mkdtemp(join(tmpdir(), "cuir-e2e-"));
-  app = await electron.launch({
-    args: [
-      join(import.meta.dirname, "../out/main/index.js"),
-      // Sous Linux, Chromium refuse de démarrer en administrateur (root) sans cette option.
-      // Sans effet sous Windows, la cible de la CI.
-      ...(process.getuid?.() === 0 ? ["--no-sandbox"] : []),
-    ],
-    env: { ...process.env, CUIR_USER_DATA: userData },
-  });
-  page = await app.firstWindow();
+  launched = await launchApp();
+  ({ page, userData } = launched);
 });
 
 test.afterAll(async () => {
-  await app.close();
-  await rm(userData, { recursive: true, force: true });
+  await launched.close();
 });
 
 test("la fenêtre principale s'ouvre", async () => {

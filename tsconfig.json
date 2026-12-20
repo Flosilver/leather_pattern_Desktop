@@ -4,6 +4,7 @@
     { "path": "packages/domain" },
     { "path": "packages/persistence" },
     { "path": "packages/ui-app" },
-    { "path": "packages/platform-desktop" }
+    { "path": "packages/platform-desktop" },
+    { "path": "packages/platform-desktop/e2e" }
   ]
 }
